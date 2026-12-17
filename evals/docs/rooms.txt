@@ -1,0 +1,2 @@
+Cedar Hall seats 36 people. Its display uses HDMI.
+Birch Hall seats 18 people. It has a whiteboard.

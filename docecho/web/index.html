@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocEcho</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/mark.svg">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand"><img src="/mark.svg" alt="">DocEcho<button class="icon" data-i="panel" id="collapse" aria-label="Hide sidebar"></button></div>
+    <button id="new" data-i="plus">New chat</button>
+    <label class="filter" data-i="search"><input id="find" placeholder="Search chats" aria-label="Search chats"></label>
+    <h3>Recent chats</h3>
+    <nav></nav>
+    <div class="asidefoot">
+      <button data-i="settings" id="settings">Settings</button>
+      <button data-i="shield" id="privacy"><span>Private by design<small>Stored on this device</small></span></button>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <button class="icon" id="expand" data-i="panel" aria-label="Show sidebar"></button>
+      <button id="models" data-i="cpu"><span>Select model</span><i data-i="down"></i></button>
+      <div class="right">
+        <button id="memory" class="icon" data-i="history" aria-label="Chat memory" title="Chat memory" hidden></button>
+        <button id="local" title="Privacy details"><b></b>Local only</button>
+        <button id="files" data-i="folder">Files <span>0</span></button>
+      </div>
+    </header>
+    <section id="workspace">
+      <div id="welcome">
+        <img class="landscape" src="/landscape.svg" alt="">
+        <h1>Chat with your documents</h1>
+        <p>Ask questions and check the sources, all on your device.</p>
+      </div>
+      <div id="history" aria-live="polite"></div>
+      <div class="compose">
+        <div id="composer">
+          <div id="attached"></div>
+          <textarea id="query" placeholder="Ask anything about your files…" rows="2" maxlength="5000" aria-label="Question"></textarea>
+          <div class="tools">
+            <button id="add" data-i="paperclip">Add files</button>
+            <div class="right">
+              <button id="mode" data-i="chat"><span>Chat</span><i data-i="down"></i></button>
+              <button id="send" data-i="up" aria-label="Send"></button>
+            </div>
+          </div>
+        </div>
+        <div id="suggestions">
+          <button data-i="lines">Summarize</button>
+          <button data-i="compare">Compare files</button>
+          <button data-i="bulb">Key insights</button>
+        </div>
+        <div id="status" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <input type="file" multiple hidden id="pick" accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.log,.png,.jpg,.jpeg,.webp,.bmp">
+  <div id="drag">Drop files to add them to this chat</div>
+  <div id="toast" role="alert" hidden></div>
+  <dialog><div id="modal"></div></dialog>
+</body>
+</html>

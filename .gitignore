@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.sqlite*
+.env
+*.log
+.test-data/
+
+.demo/
+*.db
+*.onnx
+*.gguf

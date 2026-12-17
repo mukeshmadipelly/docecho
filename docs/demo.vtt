@@ -1,0 +1,101 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.699
+Which launch date was actually
+approved? With DocEcho, you can ask
+
+00:00:04.699 --> 00:00:08.978
+your own files, and check the answer
+right on your computer.
+
+00:00:09.458 --> 00:00:14.932
+This demo uses Ollama. Qwen three, a
+four billion parameter model,
+
+00:00:14.932 --> 00:00:20.406
+writes the answers. Mini L M finds
+passages with similar meanings.
+
+00:00:20.886 --> 00:00:24.120
+Let's add three fictional project
+files.
+
+00:00:24.600 --> 00:00:29.814
+There's a launch plan, an archived
+proposal, and a room list. Each
+
+00:00:29.814 --> 00:00:32.538
+chat has its own files and memory.
+
+00:00:33.018 --> 00:00:37.452
+First, what's the approved launch date
+for Project Juniper?
+
+00:00:37.932 --> 00:00:42.774
+DocEcho combines keyword and vector
+search. The answer is April
+
+00:00:42.774 --> 00:00:45.270
+eighteenth, twenty twenty seven.
+
+00:00:45.750 --> 00:00:50.457
+Click the citation to see why. This is
+the approved plan, and the
+
+00:00:50.457 --> 00:00:52.954
+old proposal had a different date.
+
+00:00:53.434 --> 00:00:56.653
+Now ask, where is it being deployed?
+
+00:00:57.133 --> 00:01:01.748
+DocEcho uses the previous question to
+resolve what we mean by it.
+
+00:01:01.748 --> 00:01:04.336
+The launch plan gives us Harbor Lab.
+
+00:01:04.816 --> 00:01:09.751
+Let's ask for two things at once.
+What's the release code, and how
+
+00:01:09.751 --> 00:01:12.035
+many people fit in Birch Hall?
+
+00:01:12.515 --> 00:01:17.557
+We get two references. The first
+supports the release code. The
+
+00:01:17.557 --> 00:01:20.078
+second points to the room list.
+
+00:01:20.558 --> 00:01:25.124
+Here we can check that Birch Hall
+seats eighteen people, while Cedar
+
+00:01:25.124 --> 00:01:26.646
+Hall seats thirty six.
+
+00:01:27.126 --> 00:01:31.130
+What happens if we ask for Cedar
+Hall's annual heating bill?
+
+00:01:31.610 --> 00:01:36.445
+The search tries a second wording. The
+files give us seating
+
+00:01:36.445 --> 00:01:41.518
+capacity, but no costs. DocEcho says
+it can't verify an answer.
+
+00:01:41.998 --> 00:01:46.883
+After setup, these models work offline
+without an API key. The
+
+00:01:46.883 --> 00:01:51.846
+library stays on this device, and
+local storage is unencrypted.
+
+00:01:52.326 --> 00:01:57.660
+That's DocEcho. Ask your files, and
+follow the evidence.

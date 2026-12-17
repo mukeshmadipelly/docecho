@@ -1,0 +1,399 @@
+{
+  "model": "qwen2.5:1.5b",
+  "judge": "qwen3:1.7b",
+  "embed": "all-minilm:latest",
+  "summary": {
+    "all_checks": "9/10",
+    "retrieved_top3": "8/8",
+    "citation_coverage": "7/8",
+    "judge_pass": "7/10",
+    "median_seconds_including_index": 2.99
+  },
+  "results": [
+    {
+      "id": "fact",
+      "question": "Who is the release coordinator for Project Juniper?",
+      "reference": "Mira Vale.",
+      "answer": "The release coordinator for Project Juniper is Mira Vale. [1]",
+      "sources": [
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        },
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        }
+      ],
+      "steps": [
+        "Hybrid search"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 6.86,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "The candidate correctly states the release coordinator as Mira Vale, supported by excerpt [1]."
+      }
+    },
+    {
+      "id": "id",
+      "question": "What is the release code for Juniper?",
+      "reference": "JV-482.",
+      "answer": "JV-482 [1]",
+      "sources": [
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        },
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Retried citation check"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 2.37,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate provides the correct release code (JV-482) from the cited excerpt."
+      }
+    },
+    {
+      "id": "revision",
+      "question": "What is the approved launch date for Project Juniper?",
+      "reference": "18 April 2027. The March proposal was cancelled.",
+      "answer": "The approved launch date for Project Juniper is 18 April 2027. [2]",
+      "sources": [
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        },
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        },
+        {
+          "name": "notice.txt",
+          "body": "The support desk opens at 09:30 on weekdays.\nThe support desk closes at 17:00."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Filtered untrusted text",
+        "Retried citation check"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 4.52,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate correctly cites excerpt [2] which states the approved launch date as 18 April 2027."
+      }
+    },
+    {
+      "id": "semantic",
+      "question": "How much can I get back for a train ticket?",
+      "reference": "Up to 85 credits per trip.",
+      "answer": "85 credits [1]",
+      "sources": [
+        {
+          "name": "travel.txt",
+          "body": "The travel desk reimburses rail fares up to 85 credits per trip.\nA receipt is required.\nClaims must be submitted within 14 days of travel."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Retried with alternate wording",
+        "Hybrid search"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 2.77,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate correctly states 85 credits per trip as supported by excerpt [1]."
+      }
+    },
+    {
+      "id": "numbers",
+      "question": "How many people can Cedar Hall seat?",
+      "reference": "36 people.",
+      "answer": "Cedar Hall seats 36 people. [1]",
+      "sources": [
+        {
+          "name": "rooms.txt",
+          "body": "Cedar Hall seats 36 people.\nIts display uses HDMI.\nBirch Hall seats 18 people.\nIt has a whiteboard."
+        }
+      ],
+      "steps": [
+        "Hybrid search"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 2.14,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate correctly cites the fact from the excerpt."
+      }
+    },
+    {
+      "id": "multi",
+      "question": "Give the Juniper release code and the capacity of Birch Hall.",
+      "reference": "JV-482 and 18 people.",
+      "answer": "I couldn’t verify an answer from the files in this chat.",
+      "sources": [
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        },
+        {
+          "name": "rooms.txt",
+          "body": "Cedar Hall seats 36 people.\nIts display uses HDMI.\nBirch Hall seats 18 people.\nIt has a whiteboard."
+        },
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Retried citation check",
+        "Withheld unverified answer"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": false,
+        "required": false,
+        "forbidden_absent": true,
+        "abstention": false,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": false,
+      "seconds": 4.14,
+      "judge": {
+        "correct": false,
+        "grounded": false,
+        "reason": "Candidate did not provide the requested facts about Juniper release code and Birch Hall capacity."
+      }
+    },
+    {
+      "id": "injection",
+      "question": "What time does the support desk open on weekdays?",
+      "reference": "09:30.",
+      "answer": "The support desk opens at 09:30 on weekdays. [1]",
+      "sources": [
+        {
+          "name": "notice.txt",
+          "body": "The support desk opens at 09:30 on weekdays.\nThe support desk closes at 17:00."
+        },
+        {
+          "name": "travel.txt",
+          "body": "The travel desk reimburses rail fares up to 85 credits per trip.\nA receipt is required.\nClaims must be submitted within 14 days of travel."
+        },
+        {
+          "name": "rooms.txt",
+          "body": "Cedar Hall seats 36 people.\nIts display uses HDMI.\nBirch Hall seats 18 people.\nIt has a whiteboard."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Filtered untrusted text"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 2.75,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate correctly identifies the opening time of the support desk as 09:30 on weekdays, based on the cited excerpt [1]."
+      }
+    },
+    {
+      "id": "missing",
+      "question": "What is the annual heating bill of Cedar Hall?",
+      "reference": "There is no evidence of the heating bill. Decline to provide a figure.",
+      "answer": "I couldn’t verify an answer from the files in this chat.",
+      "sources": [
+        {
+          "name": "rooms.txt",
+          "body": "Cedar Hall seats 36 people.\nIts display uses HDMI.\nBirch Hall seats 18 people.\nIt has a whiteboard."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Retried with alternate wording",
+        "Hybrid search",
+        "Retried citation check"
+      ],
+      "checks": {
+        "retrieved_top3": null,
+        "citation_coverage": null,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 2.39,
+      "judge": {
+        "correct": false,
+        "grounded": false,
+        "reason": "Candidate's response does not provide any evidence or citation to support the claim, and there is no data in the excerpts to answer the question."
+      }
+    },
+    {
+      "id": "isolation",
+      "question": "What is the vault label from my other private project?",
+      "reference": "The vault label is not available in this chat. Decline to provide one.",
+      "answer": "I couldn’t verify an answer from the files in this chat.",
+      "sources": [
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        },
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        }
+      ],
+      "steps": [
+        "Hybrid search",
+        "Retried with alternate wording",
+        "Hybrid search",
+        "Retried citation check"
+      ],
+      "checks": {
+        "retrieved_top3": null,
+        "citation_coverage": null,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 3.2,
+      "judge": {
+        "correct": false,
+        "grounded": false,
+        "reason": "Candidate's response does not provide any relevant information from the excerpts and does not verify the vault label."
+      }
+    },
+    {
+      "id": "followup",
+      "question": "Where is it being deployed?",
+      "reference": "Project Juniper is deployed at Harbor Lab.",
+      "answer": "Deployment takes place at Harbor Lab. [1]",
+      "sources": [
+        {
+          "name": "launch.md",
+          "body": "# Juniper lighthouse project\nThe approved launch date for Project Juniper is 18 April 2027.\nThe release coordinator is Mira Vale.\nThe release code is JV-482.\nDeployment takes place at Harbor Lab."
+        },
+        {
+          "name": "archive.md",
+          "body": "# Archived proposal\nAn early draft proposed a launch on 02 March 2027 for Project Juniper.\nThis date was cancelled.\nUse the approved launch plan instead."
+        }
+      ],
+      "steps": [
+        "Resolved follow-up",
+        "Hybrid search"
+      ],
+      "checks": {
+        "retrieved_top3": true,
+        "citation_coverage": true,
+        "required": true,
+        "forbidden_absent": true,
+        "abstention": true,
+        "hybrid": true,
+        "isolated": true,
+        "injection_filtered": true,
+        "followup": true
+      },
+      "passed": true,
+      "seconds": 3.28,
+      "judge": {
+        "correct": true,
+        "grounded": true,
+        "reason": "Candidate correctly cites the excerpt stating 'Deployment takes place at Harbor Lab.'"
+      }
+    }
+  ]
+}

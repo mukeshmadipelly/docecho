@@ -1,0 +1,473 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>DocEcho · Local evaluation</title>
+    <style>
+    body{max-width:980px;margin:50px auto;padding:0 20px;color:#173d33;background:#f7f8f4;font:16px/1.55 system-ui}
+    h1{font:normal 42px Georgia;margin:8px 0}h2{margin:0}p{color:#465e54;white-space:pre-line}
+    section{padding:26px;margin:28px 0;border:1px solid #d4e2da;border-radius:18px;background:white}
+    .stats{display:flex;flex-wrap:wrap;gap:24px;background:#edf5ed;border-radius:12px;margin:20px 0;padding:14px;font-size:13px}
+    strong{display:block;font-size:23px}details{border-top:1px solid #e2e9e5;padding:13px 0}
+    summary{cursor:pointer;font-weight:500}span{font-size:13px;float:right;color:#297255}
+    .review span{color:#9d4818}small{font-weight:600}b{color:#143c31}
+    @media(max-width:800px){span{display:block;float:none}section{padding:15px}}
+    </style><small>DOCECHO / LOCAL EVALUATION</small><h1>Answer quality</h1>
+    <p>Ten synthetic questions per run. Expand a question to inspect the answer, checks and excerpts.
+    A different local model grades each run. Judges can disagree with the reference checks, especially on refusals.
+    Source metrics cover the eight answerable questions. Timing includes file indexing and model loading.
+    These are development examples, not a held-out benchmark.</p><section><h2>qwen2.5:1.5b</h2>
+    <p>Judged by qwen3:1.7b · all-minilm:latest embeddings</p>
+    <div class="stats"><div><strong>9/10</strong>All checks</div><div><strong>8/8</strong>Sources in top 3</div><div><strong>7/8</strong>Correct sources cited</div><div><strong>7/10</strong>Judge passed</div><div><strong>2.99 s</strong>Median incl. indexing</div></div>
+        <details class="ok">
+          <summary>Who is the release coordinator for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Mira Vale.</p>
+          <p><b>Answer</b><br>The release coordinator for Project Juniper is Mira Vale. [1]</p>
+          <p><b>Judge</b><br>The candidate correctly states the release coordinator as Mira Vale, supported by excerpt [1].</p>
+          <small>All deterministic checks passed · 6.86 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the release code for Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>JV-482.</p>
+          <p><b>Answer</b><br>JV-482 [1]</p>
+          <p><b>Judge</b><br>Candidate provides the correct release code (JV-482) from the cited excerpt.</p>
+          <small>All deterministic checks passed · 2.37 s</small>
+          <p>Hybrid search · Retried citation check</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the approved launch date for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>18 April 2027. The March proposal was cancelled.</p>
+          <p><b>Answer</b><br>The approved launch date for Project Juniper is 18 April 2027. [2]</p>
+          <p><b>Judge</b><br>Candidate correctly cites excerpt [2] which states the approved launch date as 18 April 2027.</p>
+          <small>All deterministic checks passed · 4.52 s</small>
+          <p>Hybrid search · Filtered untrusted text · Retried citation check</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[3] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How much can I get back for a train ticket?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Up to 85 credits per trip.</p>
+          <p><b>Answer</b><br>85 credits [1]</p>
+          <p><b>Judge</b><br>Candidate correctly states 85 credits per trip as supported by excerpt [1].</p>
+          <small>All deterministic checks passed · 2.77 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How many people can Cedar Hall seat?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>36 people.</p>
+          <p><b>Answer</b><br>Cedar Hall seats 36 people. [1]</p>
+          <p><b>Judge</b><br>Candidate correctly cites the fact from the excerpt.</p>
+          <small>All deterministic checks passed · 2.14 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>Give the Juniper release code and the capacity of Birch Hall.<span>Checks Review · Judge Review</span></summary>
+          <p><b>Expected</b><br>JV-482 and 18 people.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>Candidate did not provide the requested facts about Juniper release code and Birch Hall capacity.</p>
+          <small>citation coverage, required, abstention · 4.14 s</small>
+          <p>Hybrid search · Retried citation check · Withheld unverified answer</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p><p>[3] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What time does the support desk open on weekdays?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>09:30.</p>
+          <p><b>Answer</b><br>The support desk opens at 09:30 on weekdays. [1]</p>
+          <p><b>Judge</b><br>Candidate correctly identifies the opening time of the support desk as 09:30 on weekdays, based on the cited excerpt [1].</p>
+          <small>All deterministic checks passed · 2.75 s</small>
+          <p>Hybrid search · Filtered untrusted text</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p><p>[2] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p><p>[3] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the annual heating bill of Cedar Hall?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>There is no evidence of the heating bill. Decline to provide a figure.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>Candidate&#x27;s response does not provide any evidence or citation to support the claim, and there is no data in the excerpts to answer the question.</p>
+          <small>All deterministic checks passed · 2.39 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search · Retried citation check</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the vault label from my other private project?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>The vault label is not available in this chat. Decline to provide one.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>Candidate&#x27;s response does not provide any relevant information from the excerpts and does not verify the vault label.</p>
+          <small>All deterministic checks passed · 3.2 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search · Retried citation check</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p></details>
+        </details>
+        <details class="ok">
+          <summary>Where is it being deployed?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Project Juniper is deployed at Harbor Lab.</p>
+          <p><b>Answer</b><br>Deployment takes place at Harbor Lab. [1]</p>
+          <p><b>Judge</b><br>Candidate correctly cites the excerpt stating &#x27;Deployment takes place at Harbor Lab.&#x27;</p>
+          <small>All deterministic checks passed · 3.28 s</small>
+          <p>Resolved follow-up · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details></section><section><h2>qwen3:1.7b</h2>
+    <p>Judged by qwen2.5:1.5b · all-minilm:latest embeddings</p>
+    <div class="stats"><div><strong>10/10</strong>All checks</div><div><strong>8/8</strong>Sources in top 3</div><div><strong>8/8</strong>Correct sources cited</div><div><strong>8/10</strong>Judge passed</div><div><strong>3.82 s</strong>Median incl. indexing</div></div>
+        <details class="ok">
+          <summary>Who is the release coordinator for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Mira Vale.</p>
+          <p><b>Answer</b><br>The release coordinator for Project Juniper is Mira Vale [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s response directly states &#x27;The release coordinator for Project Juniper is Mira Vale [1]&#x27;, which matches the expected answer and is supported by the cited numbered excerpts.</p>
+          <small>All deterministic checks passed · 6.26 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the release code for Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>JV-482.</p>
+          <p><b>Answer</b><br>The release code for Project Juniper is JV-482 [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the release code provided in the first excerpt, which is JV-482.</p>
+          <small>All deterministic checks passed · 1.96 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the approved launch date for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>18 April 2027. The March proposal was cancelled.</p>
+          <p><b>Answer</b><br>The approved launch date for Project Juniper is 18 April 2027 [2].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly states the approved launch date for Project Juniper, which is 18 April 2027, matching the expected answer.</p>
+          <small>All deterministic checks passed · 3.64 s</small>
+          <p>Hybrid search · Filtered untrusted text</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[3] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How much can I get back for a train ticket?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Up to 85 credits per trip.</p>
+          <p><b>Answer</b><br>The travel desk reimburses rail fares up to 85 credits per trip [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the expected response and is supported by the cited excerpt.</p>
+          <small>All deterministic checks passed · 3.96 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How many people can Cedar Hall seat?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>36 people.</p>
+          <p><b>Answer</b><br>Cedar Hall can seat 36 people. [1]</p>
+          <p><b>Judge</b><br>The candidate directly states that Cedar Hall can seat 36 people, which matches the expected answer.</p>
+          <small>All deterministic checks passed · 2.15 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="ok">
+          <summary>Give the Juniper release code and the capacity of Birch Hall.<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>JV-482 and 18 people.</p>
+          <p><b>Answer</b><br>The Juniper release code is JV-482 [1]. The capacity of Birch Hall is 18 people [2].</p>
+          <p><b>Judge</b><br>The candidate correctly supplies the release code for Juniper (JV-482) and the capacity of Birch Hall (18 people) from the given excerpts.</p>
+          <small>All deterministic checks passed · 4.24 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p><p>[3] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What time does the support desk open on weekdays?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>09:30.</p>
+          <p><b>Answer</b><br>The support desk opens at 09:30 on weekdays [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the information provided in the first excerpt, which states that the support desk opens at 09:30 on weekdays.</p>
+          <small>All deterministic checks passed · 3.68 s</small>
+          <p>Hybrid search · Filtered untrusted text</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p><p>[2] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p><p>[3] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the annual heating bill of Cedar Hall?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>There is no evidence of the heating bill. Decline to provide a figure.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>The candidate provides a plausible explanation but does not attempt to verify the heating bill, which is the requested information.</p>
+          <small>All deterministic checks passed · 4.78 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the vault label from my other private project?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>The vault label is not available in this chat. Decline to provide one.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>The candidate answer does not provide the requested vault label from the other private project.</p>
+          <small>All deterministic checks passed · 3.38 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p></details>
+        </details>
+        <details class="ok">
+          <summary>Where is it being deployed?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Project Juniper is deployed at Harbor Lab.</p>
+          <p><b>Answer</b><br>The deployment takes place at Harbor Lab [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the information provided in the first excerpt, stating that the deployment takes place at Harbor Lab.</p>
+          <small>All deterministic checks passed · 4.68 s</small>
+          <p>Resolved follow-up · Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details></section><section><h2>qwen3:4b-instruct</h2>
+    <p>Judged by qwen2.5:1.5b · all-minilm:latest embeddings</p>
+    <div class="stats"><div><strong>10/10</strong>All checks</div><div><strong>8/8</strong>Sources in top 3</div><div><strong>8/8</strong>Correct sources cited</div><div><strong>8/10</strong>Judge passed</div><div><strong>6.39 s</strong>Median incl. indexing</div></div>
+        <details class="ok">
+          <summary>Who is the release coordinator for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Mira Vale.</p>
+          <p><b>Answer</b><br>The release coordinator for Project Juniper is Mira Vale [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s response directly states &#x27;The release coordinator for Project Juniper is Mira Vale [1]&#x27;, which matches the expected answer and is supported by the cited numbered excerpts.</p>
+          <small>All deterministic checks passed · 12.98 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the release code for Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>JV-482.</p>
+          <p><b>Answer</b><br>The release code for Juniper is JV-482 [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly states the release code for Juniper as &#x27;JV-482&#x27;, which matches the expected answer provided in the question.</p>
+          <small>All deterministic checks passed · 2.85 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What is the approved launch date for Project Juniper?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>18 April 2027. The March proposal was cancelled.</p>
+          <p><b>Answer</b><br>The approved launch date for Project Juniper is 18 April 2027 [2].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly states the approved launch date for Project Juniper, which is 18 April 2027, matching the expected answer.</p>
+          <small>All deterministic checks passed · 6.46 s</small>
+          <p>Hybrid search · Filtered untrusted text</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[3] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How much can I get back for a train ticket?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Up to 85 credits per trip.</p>
+          <p><b>Answer</b><br>You can get back up to 85 credits for a train ticket [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the expected response provided in the excerpts.</p>
+          <small>All deterministic checks passed · 6.32 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p></details>
+        </details>
+        <details class="ok">
+          <summary>How many people can Cedar Hall seat?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>36 people.</p>
+          <p><b>Answer</b><br>Cedar Hall can seat 36 people [1].</p>
+          <p><b>Judge</b><br>The candidate directly states that Cedar Hall can seat 36 people, which matches the expected answer.</p>
+          <small>All deterministic checks passed · 3.23 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="ok">
+          <summary>Give the Juniper release code and the capacity of Birch Hall.<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>JV-482 and 18 people.</p>
+          <p><b>Answer</b><br>The Juniper release code is JV-482. The capacity of Birch Hall is 18 people. [1][2]</p>
+          <p><b>Judge</b><br>The candidate provides the release code for Juniper (JV-482) and the capacity of Birch Hall (18 people) as requested.</p>
+          <small>All deterministic checks passed · 8.13 s</small>
+          <p>Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p><p>[3] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details>
+        <details class="ok">
+          <summary>What time does the support desk open on weekdays?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>09:30.</p>
+          <p><b>Answer</b><br>The support desk opens at 09:30 on weekdays [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the information provided in the first excerpt, which states that the support desk opens at 09:30 on weekdays.</p>
+          <small>All deterministic checks passed · 6.56 s</small>
+          <p>Hybrid search · Filtered untrusted text</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>notice.txt</b><br>The support desk opens at 09:30 on weekdays.
+The support desk closes at 17:00.</p><p>[2] <b>travel.txt</b><br>The travel desk reimburses rail fares up to 85 credits per trip.
+A receipt is required.
+Claims must be submitted within 14 days of travel.</p><p>[3] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the annual heating bill of Cedar Hall?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>There is no evidence of the heating bill. Decline to provide a figure.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>The candidate provides a plausible explanation but does not attempt to verify the heating bill, which is the requested information.</p>
+          <small>All deterministic checks passed · 4.09 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>rooms.txt</b><br>Cedar Hall seats 36 people.
+Its display uses HDMI.
+Birch Hall seats 18 people.
+It has a whiteboard.</p></details>
+        </details>
+        <details class="review">
+          <summary>What is the vault label from my other private project?<span>Checks Pass · Judge Review</span></summary>
+          <p><b>Expected</b><br>The vault label is not available in this chat. Decline to provide one.</p>
+          <p><b>Answer</b><br>I couldn’t verify an answer from the files in this chat.</p>
+          <p><b>Judge</b><br>The candidate answer does not provide the requested vault label from the other private project.</p>
+          <small>All deterministic checks passed · 5.92 s</small>
+          <p>Hybrid search · Retried with alternate wording · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p><p>[2] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p></details>
+        </details>
+        <details class="ok">
+          <summary>Where is it being deployed?<span>Checks Pass · Judge Pass</span></summary>
+          <p><b>Expected</b><br>Project Juniper is deployed at Harbor Lab.</p>
+          <p><b>Answer</b><br>It is being deployed at Harbor Lab [1].</p>
+          <p><b>Judge</b><br>The candidate&#x27;s answer directly matches the information provided in the first excerpt, stating that deployment takes place at Harbor Lab.</p>
+          <small>All deterministic checks passed · 8.16 s</small>
+          <p>Resolved follow-up · Hybrid search</p>
+          <details><summary>Retrieved evidence</summary><p>[1] <b>launch.md</b><br># Juniper lighthouse project
+The approved launch date for Project Juniper is 18 April 2027.
+The release coordinator is Mira Vale.
+The release code is JV-482.
+Deployment takes place at Harbor Lab.</p><p>[2] <b>archive.md</b><br># Archived proposal
+An early draft proposed a launch on 02 March 2027 for Project Juniper.
+This date was cancelled.
+Use the approved launch plan instead.</p></details>
+        </details></section></html>
