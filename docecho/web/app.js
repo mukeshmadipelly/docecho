@@ -1,6 +1,10 @@
-"use strict";
+import {esc, formatReply} from "./reply.js";
+import {voiceControls} from "./voice.js";
 const $ = s => document.querySelector(s);
 const paths = {
+  mic:"M9 5a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6",
+  speaker:"M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14",
+  copy:"M9 9h12v12H9zM15 6V3H3v12h3",
   history:"M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2",
   panel:"M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM9 3v18",
   plus:"M5 12h14M12 5v14", up:"M12 20V4m-7 7 7-7 7 7", down:"m6 9 6 6 6-6",
@@ -19,10 +23,28 @@ const paths = {
 };
 const icon = key => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
 document.querySelectorAll("[data-i]").forEach(el=>el.insertAdjacentHTML("afterbegin",icon(el.dataset.i)));
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let config = JSON.parse(localStorage.getItem("dm.settings")||"{}");
+const setupKey=new URLSearchParams(location.hash.slice(1)).get("setup");
+if(setupKey)window.history.replaceState(null,"",location.pathname);
+const session=setupKey?null:JSON.parse(sessionStorage.getItem("docecho.session")||"null");
+const preferences="dm.settings."+(session?.name||"");
+let config=JSON.parse(localStorage.getItem(preferences)||(session?.name==="owner"&&localStorage.getItem("dm.settings"))||"{}");
 let mode="Chat", chat=null, list=[], available={}, toastTimer, version=0;
 const pending = new Map(), drafts = new Map(), dialog=$("dialog"), input=$("#query");
+const voice=voiceControls(window,input,toast,
+  (text,signal)=>api("speech",{text},"POST",false,signal),
+  (pcm,signal)=>api("transcribe",pcm,"POST",true,signal),
+  label=>{
+    $("#dictation").hidden=!label;
+    $("#dictation span").textContent=label;
+    $("#send").disabled=!!label||pending.has(chat?.id);
+  });
+$("#dictate").onclick=e=>voice.dictate(e.currentTarget);
+$("#dictation button").onclick=voice.stop;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")voice.stop()});
+window.addEventListener("pagehide",voice.stop);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)voice.stop()});
+const failuresByChat = new Map();
+const indexing=new Map();
 const mobile=()=>matchMedia("(max-width:760px)").matches;
 const showSide = visible => document.body.classList.toggle("closed",!visible);
 showSide(!mobile());
@@ -35,16 +57,67 @@ $("main").addEventListener("click",e=>{
   }
 },true);
 
-async function api(url, data, method, raw=false) {
+async function api(url, data, method, raw=false, signal) {
   const headers={"X-DocEcho":"local"};
+  if(session)headers.Authorization="Bearer "+session.token;
   if(!raw) headers["Content-Type"]="application/json";
-  const res=await fetch("/api/"+url,{method:method||(data?"POST":"GET"),headers,body:raw?data:JSON.stringify(data)});
+  const res=await fetch("/api/"+url,{method:method||(data?"POST":"GET"),headers,signal,body:raw?data:JSON.stringify(data)})
+    .catch(()=>{throw Error("Connection lost. Check that DocEcho is running, then retry.")});
   if(!res.ok){
+    if(res.status===401&&session)lock();
     let err=await res.json().catch(()=>({}));
     throw Error(typeof err.detail==="string"?err.detail:"Request failed. Please retry.");
   }
-  return res.json();
+  return url==="speech"?res.blob():res.json();
 }
+function lock(){
+  voice.stop();
+  sessionStorage.removeItem("docecho.session");
+  sessionStorage.removeItem("docecho.chat");
+  location.reload();
+}
+if(setupKey){
+  $("#signin h1").textContent="Create your password";
+  $("#signin-info").textContent="Your existing chats belong to owner. Choose a password of at least 12 characters. This setup link lasts 15 minutes.";
+  $("#account").value="owner";
+  $("#account").readOnly=true;
+  $("#password").autocomplete="new-password";
+  $("#password").minLength=12;
+  $("#confirm-field").hidden=false;
+  $("#confirm-password").required=true;
+  $("#signin button").textContent="Create password and sign in";
+  $("#signin details").hidden=true;
+  $("#password").focus();
+}
+$("#signin").onsubmit=async e=>{
+  e.preventDefault();
+  const password=$("#password").value;
+  if(setupKey&&password!==$("#confirm-password").value){
+    $("#login-error").textContent="Passwords don’t match. Please confirm your password again.";
+    $("#confirm-password").select();
+    return;
+  }
+  const submit=$("#signin button");
+  submit.disabled=true;
+  $("#login-error").textContent="";
+  try{
+    const auth=await api("login",{name:$("#account").value,password,setup:setupKey});
+    sessionStorage.removeItem("docecho.chat");
+    sessionStorage.setItem("docecho.session",JSON.stringify({...auth,until:Date.now()+auth.expiresIn*1000}));
+    location.reload();
+  }catch(error){
+    $("#login-error").textContent=error.message;
+  }finally{
+    $("#password").value="";
+    $("#confirm-password").value="";
+    submit.disabled=false;
+  }
+};
+$("#logout").onclick=async()=>{
+  voice.stop();
+  document.body.classList.add("locked");
+  try{await api("logout",{})}finally{lock()}
+};
 function toast(message){
   clearTimeout(toastTimer);
   $("#toast").textContent=message;$("#toast").hidden=false;
@@ -70,7 +143,7 @@ function nav(){
     el.firstChild.onclick=()=>switchChat(c.id);
     el.lastChild.onclick=()=>confirmDelete("Delete chat?","This removes all files, messages, and memory in “"+c.title+"”.",async()=>{
       await api("chats/"+c.id,undefined,"DELETE");
-      drafts.delete(c.id);
+      drafts.delete(c.id);failuresByChat.delete(c.id);
       if(chat?.id===c.id)await switchChat(null);
       await refresh();
     });
@@ -79,11 +152,20 @@ function nav(){
 $("#find").oninput=nav;
 async function refresh(){list=await api("chats");nav()}
 async function switchChat(id){
+  voice.stop();
   const token=++version;
   drafts.set(chat?.id,input.value);
+  const job=id&&!pending.has(id)?await api("chats/"+id+"/progress"):null;
   const next=id?await api("chats/"+id):null;
   if(token!==version)return;
+  if(job&&job.kind!=="index"&&!pending.has(id)){
+    const work={...job,started:Date.now()-job.elapsed*1000,watching:true,previous:next.turns.length};
+    pending.set(id,work);
+    watchJob(id,work);
+  }
+  sessionStorage.setItem("docecho.chat",id||"");
   chat=next;input.value=id?(drafts.get(id)||""):"";
+  if(job?.kind==="index")watchIndex(id,job.label);
   $("nav").scrollTop=0;
   if(mobile())showSide(false);
   render();
@@ -93,32 +175,144 @@ function source(s,n,query=""){
   let page=["PDF","OCR"].includes(s.method)?" · p. "+s.page:s.method==="Sheet"?" · "+s.page:"";
   const terms=query.match(/[\p{L}\p{N}]+/gu)?.slice(0,32);
   const text=terms?s.body.split(new RegExp("("+terms.join("|")+")","giu")).map((t,i)=>i%2?"<mark>"+esc(t)+"</mark>":esc(t)).join(""):esc(s.body);
-  return '<div class="passage"><strong>['+n+'] '+esc(s.name)+'</strong> · '+esc(s.method)+page+'<p>'+text+'</p></div>';
+  return '<div class="passage"><strong>['+n+'] '+esc(s.name)+'</strong> · '+esc(s.method)+esc(page)+'<p>'+text+'</p></div>';
 }
+function fileCard(doc){
+  const ext=doc.name.split(".").pop().toUpperCase();
+  const label=doc.state||[ext,doc.policy?"Team policy":"",doc.scans?"OCR":""].filter(Boolean).join(" · ");
+  return '<button class="file-card" title="'+esc(doc.name)+'" '+(doc.state?"disabled":"")+'>'+
+    '<span class="file-icon '+(ext==="PDF"?"pdf":"")+'">'+icon("file")+'</span>'+
+    '<span class="file-meta"><strong>'+esc(doc.name)+'</strong><small>'+esc(label)+'</small></span></button>';
+}
+function questionBlock(question,docs){
+  return (docs.length?'<div class="sent-files">'+docs.map(fileCard).join("")+'</div>':"")+
+    '<div class="question">'+esc(question)+'</div>';
+}
+const byline=(action="")=>'<div class="by"><img src="/mark.svg" alt="">DocEcho'+action+'</div>';
 function turn(t,i){
-  let answer=esc(t.answer).replace(/\[(\d+)\]/g,(m,n)=>t.sources[n-1]?'<button class="cite" data-turn="'+i+'" data-n="'+n+'">'+m+'</button>':m);
-  return '<article><div class="question">'+esc(t.question)+'</div><div class="by"><img src="/mark.svg" alt="">DocEcho</div><div class="answer">'+answer+'</div>'+
+  const answer=formatReply(t.answer,t.sources.length);
+  const singleBlock=answer.blocks.length===1&&answer.text===answer.blocks[0].trim();
+  const copy=t.mode==="Chat"&&answer.text&&!singleBlock?'<button class="copy" data-copy="all" title="Copy plain text without citations">'+icon("copy")+'Copy answer</button>':"";
+  const docs=chat.docs.filter(d=>t.attachments?t.attachments.includes(d.id):t.sources.some(s=>s.doc===d.id));
+  const read=t.mode==="Chat"&&answer.text?'<button class="icon" data-read title="Read aloud" aria-label="Read aloud" aria-pressed="false">'+icon("speaker")+'</button>':"";
+  return '<article data-turn="'+i+'">'+questionBlock(t.question,docs)+byline(copy+read)+'<div class="answer">'+answer.html+'</div>'+
    (t.sources.length?'<details '+(t.mode==="Search"?"open":"")+'><summary>'+t.sources.length+' source passage'+(t.sources.length===1?"":"s")+'</summary>'+t.sources.map((s,j)=>source(s,j+1,t.mode==="Search"?t.question:"")).join("")+'</details>':"")+
    '<small>'+esc(t.steps.join("  ·  "))+'</small></article>';
 }
+async function copyReply(button,turn){
+  const {text,blocks}=formatReply(turn.answer,turn.sources.length);
+  const value=button.dataset.copy==="all"?text:blocks[button.dataset.copy];
+  try{
+    await navigator.clipboard.writeText(value);
+    toast("Copied to clipboard");
+  }catch{
+    modal("Copy text",'<p>Clipboard access is blocked. Select and copy the text below.</p><textarea class="manual-copy" readonly aria-label="Text to copy"></textarea>');
+    const field=$(".manual-copy");
+    field.value=value;
+    field.focus();
+    field.select();
+  }
+}
 $("#history").onclick=e=>{
-  const b=e.target.closest(".cite");if(!b)return;
-  const s=chat.turns[b.dataset.turn].sources[b.dataset.n-1];
+  if(e.target.closest(".file-card"))return files();
+  if(e.target.closest(".retry"))return send(failuresByChat.get(chat.id)?.question);
+  const b=e.target.closest(".cite, [data-copy], [data-read]");if(!b)return;
+  const turn=chat.turns[b.closest("article").dataset.turn];
+  if(b.hasAttribute("data-read"))return voice.speak(b,formatReply(turn.answer,turn.sources.length).text);
+  if(b.hasAttribute("data-copy"))return copyReply(b,turn);
+  const s=turn.sources[b.dataset.n-1];
   modal("Source passage",source(s,b.dataset.n));
 };
+function pendingTurn(work,docs){
+  return '<article>'+questionBlock(work.question,docs)+byline()+
+    '<div class="working" role="status"><span class="spinner" aria-hidden="true"></span>'+
+    '<span id="stage">'+esc(work.label)+'…</span><span id="elapsed" aria-hidden="true"></span></div></article>';
+}
+function updateIndicator(work){
+  const stage=$("#stage");
+  if(!stage)return;
+  if(stage.textContent!==work.label+"…")stage.textContent=work.label+"…";
+  const elapsed=Math.floor((Date.now()-work.started)/1000);
+  $("#elapsed").textContent=elapsed<60?elapsed+"s":Math.floor(elapsed/60)+"m "+elapsed%60+"s";
+}
+async function watchIndex(id,label){
+  if(indexing.has(id))return;
+  indexing.set(id,label);
+  try{
+    while(chat?.id===id&&!pending.has(id)){
+      $("#status").textContent=indexing.get(id)+"… You can send a question now.";
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      if(chat?.id!==id||pending.has(id))return;
+      const job=await api("chats/"+id+"/progress");
+      if(job?.kind==="index")indexing.set(id,job.label);
+      else if(job)return;
+      else{
+        const updated=await api("chats/"+id);
+        if(chat?.id===id&&!pending.has(id)){
+          chat=updated;
+          if(config.embed&&updated.docs.some(d=>d.model!==config.embed))
+            toast("Keyword search is ready. DocEcho will retry indexing on your next question.");
+        }
+        return;
+      }
+    }
+  }catch{
+    // The question route also checks the index if progress polling is interrupted.
+  }finally{
+    indexing.delete(id);
+    if(chat?.id===id&&!pending.has(id))$("#status").textContent="";
+  }
+}
+async function watchJob(id,work){
+  while(pending.get(id)===work){
+    await new Promise(resolve=>setTimeout(resolve,800));
+    if(pending.get(id)!==work)return;
+    try{
+      const job=await api("chats/"+id+"/progress");
+      if(pending.get(id)!==work)return;
+      if(job)work.label=job.label;
+      else if(work.watching){
+        const updated=await api("chats/"+id);
+        pending.delete(id);
+        if(updated.turns.length===work.previous&&updated.turns.at(-1)?.question!==work.question)
+          failuresByChat.set(id,{question:work.question,error:"The request ended without a saved answer."});
+        if(chat?.id===id){chat=updated;render()}
+        refresh();return;
+      }
+    }catch{
+      work.label="Reconnecting to DocEcho";
+      if(work.watching){
+        pending.delete(id);
+        failuresByChat.set(id,{question:work.question,error:"Lost the connection to DocEcho."});
+        if(chat?.id===id)render();
+        return;
+      }
+    }
+    if(chat?.id===id&&pending.get(id)===work)updateIndicator(work);
+  }
+}
 function render(){
+  voice.stop();
   nav();
+  displayConfig();
   $("#memory").hidden=!chat?.turns.length;
   const docs=chat?.docs||[], work=pending.get(chat?.id);
   $("#files span").textContent=docs.length;
-  $("#attached").innerHTML=docs.slice(0,3).map(d=>'<button title="'+esc(d.name)+'">'+esc(d.name)+'</button>').join("")+(docs.length>3?'<button>+'+(docs.length-3)+'</button>':"");
-  $("#status").textContent=work?.label||"";
-  $("#send").disabled=$("#add").disabled=!!work;
+  const lastFiles=chat?.turns.at(-1)?.attachments||[];
+  const fresh=docs.filter(d=>!lastFiles.includes(d.id));
+  const error=failuresByChat.get(chat?.id);
+  $("#attached").innerHTML=work?.question||error&&!work?"":[...fresh,...(work?.uploads||[])].map(fileCard).join("");
+  $("#status").textContent=work?.question?"":work?.label||indexing.get(chat?.id)||"";
+  $("#send").disabled=$("#add").disabled=$("#dictate").disabled=!!work;
   let history=$("#history");
-  history.innerHTML=(chat?.turns||[]).map(turn).join("")+(work?.question?'<div class="question">'+esc(work.question)+'</div>':"");
+  history.innerHTML=(chat?.turns||[]).map(turn).join("")+(work?.question?pendingTurn(work,docs):
+    error?'<article>'+questionBlock(error.question,docs)+byline()+'<div class="failed" role="alert">'+esc(error.error)+
+      ' <button class="retry outlined">Retry</button></div></article>':"");
   $("#workspace").classList.toggle("talking",!!history.innerHTML);
+  if(work?.question)updateIndicator(work);
   const last=history.lastElementChild;
-  if(last)history.scrollTop+=last.getBoundingClientRect().top-history.getBoundingClientRect().top-12;
+  if(work?.question||error)history.scrollTop=history.scrollHeight;
+  else if(last)history.scrollTop+=last.getBoundingClientRect().top-history.getBoundingClientRect().top-12;
 }
 $("#memory").onclick=()=>{
   const turns=chat.turns.filter(t=>t.mode==="Chat");
@@ -128,15 +322,35 @@ $("#memory").onclick=()=>{
     (chat.summary?'<div class="passage"><strong>Saved summary</strong><p>'+esc(chat.summary)+'</p></div>':"<p>Older turns will be summarized when the recent conversation fills its context budget.</p>")+
     "<small>The original turns remain available here. The model can also recall a related earlier turn. Check generated summaries against the sources.</small>");
 };
+async function choosePolicies(){
+  const current=version;
+  const policies=await api("policies");
+  if(current!==version||!dialog.open||!$("#policies"))return;
+  const rows=policies.map((name,i)=>'<label class="policy"><input type="checkbox" value="'+i+'">'+esc(name)+'</label>').join("");
+  modal("Team policies",'<p>Everyone signed in on this computer can select these PDFs. Your chat keeps a copy of the version you add.</p>'+
+    (rows?'<div id="policy-list">'+rows+'</div><div class="actions"><button id="all-policies">Select all</button><button id="attach-policies" class="primary" disabled>Add selected</button></div>':
+     '<p>No policies available. Run <b>DocEcho Policies.cmd</b> and put only approved PDFs in the folder it opens. Your chat uploads stay private.</p>'));
+  if(!rows)return;
+  const boxes=[...document.querySelectorAll("#policy-list input")];
+  const add=$("#attach-policies");
+  $("#policy-list").onchange=()=>{add.disabled=!boxes.some(b=>b.checked)};
+  $("#all-policies").onclick=()=>{boxes.forEach(b=>b.checked=true);add.disabled=false};
+  add.onclick=()=>{
+    dialog.close();
+    upload(boxes.filter(b=>b.checked).map(b=>({name:policies[b.value],policy:true})));
+  };
+}
 function files(){
   const docs=chat?.docs||[];
   modal("Files in this chat",docs.map(d=>'<div class="doc">'+icon("file")+'<span><strong>'+esc(d.name)+'</strong><small>'+d.count+' section'+(d.count>1?"s":"")+(d.scans?" · "+d.scans+" OCR":"")+' · '+(d.model?"Indexed with "+esc(d.model):"Keyword ready")+'</small></span><button class="icon" aria-label="Remove file">'+icon("trash")+'</button></div>').join("")+
-  '<p>Add PDFs, images, DOCX, XLSX, CSV, Markdown or text files. Up to 25 MB each. Scanned pages use local OCR.</p><button class="primary" id="more">Add files</button>');
+  '<p>Add PDFs, images, DOCX, XLSX, CSV, Markdown or text files. Up to 25 MB each. Scanned pages use local OCR.</p><div class="actions"><button id="policies">Team policies</button><button class="primary" id="more">Add files</button></div>');
+  $("#policies").onclick=choosePolicies;
   $("#more").onclick=()=>{dialog.close();$("#pick").click()};
   document.querySelectorAll(".doc button").forEach((b,i)=>b.onclick=()=>confirmDelete("Remove file?", "Removing "+docs[i].name+" also clears this chat’s messages and memory. Other files stay available.",async()=>{
     const id=chat.id;
     await api("chats/"+id+"?doc="+docs[i].id,undefined,"DELETE");
     const updated=await api("chats/"+id);
+    failuresByChat.delete(id);
     if(chat?.id===id){chat=updated;render()}
     await refresh();
   }));
@@ -148,7 +362,8 @@ function displayConfig(){
   $("#models span").textContent=config.model?.split("/").slice(1).join("/")||"Select model";
   $("#mode span").textContent=mode;
   $("#mode svg").outerHTML=icon(mode==="Chat"?"chat":"search");
-  input.placeholder=mode==="Chat"?"Ask anything about your files…":"Search for a word or phrase…";
+  input.placeholder=mode!=="Chat"?"Search for a word or phrase…":
+    chat?.docs.some(d=>/\.(xlsx|csv)$/i.test(d.name))?"Ask a question or try “Total Revenue by Team”…":"Ask anything about your files…";
 }
 async function discover(){
   available=await api("models");
@@ -162,6 +377,11 @@ async function discover(){
   displayConfig();
   return keys;
 }
+function preload(){
+  if(!config.preload||!config.model?.startsWith("Ollama/")||mode!=="Chat")return;
+  api("models/preload",{model:config.model,context:config.context})
+    .catch(()=>toast("Preloading failed. DocEcho will try again when you send a question."));
+}
 async function settings(){
   modal("Local models","<p>Checking Ollama and LM Studio…</p>");
   const keys=await discover();
@@ -170,15 +390,16 @@ async function settings(){
   modal("Local models",Object.entries(available).map(([p,ms])=>'<small>'+esc(p)+' · '+(ms?ms.length+" local models":"Server offline")+'</small>').join("")+
     (!keys.length?'<p>Start Ollama on port 11434 or LM Studio’s local server on port 1234 with downloaded models. Refresh to connect. Search works without a model.</p>':"")+
     '<label for="llm">Chat model</label><select id="llm">'+options("model","Select a model")+'</select>'+
-    '<label for="emb">Embedding model</label><select id="emb">'+options("embed","Keyword search only")+'</select><small>Semantic indexing runs on the next question or search.</small>'+
+    '<label for="emb">Embedding model</label><select id="emb">'+options("embed","Keyword search only")+'</select><small>Indexing starts after uploads and retries on demand.</small>'+
     '<label for="ctx">Context window</label><select id="ctx">'+[4096,8192,16384,32768].map(c=>'<option value="'+c+'" '+(c===(config.context||4096)?"selected":"")+'>'+c+' tokens</option>').join("")+
     '</select><small>Choose a size supported by your loaded model.</small><label><input type="checkbox" id="ocr" '+(config.ocr?"checked":"")+'> Force OCR on all imported PDF pages</label>'+
+    '<label><input type="checkbox" id="preload" '+(config.preload?"checked":"")+'> Preload Ollama chat model on open</label><small>Uses RAM while idle. Skipped during active requests.</small>'+
     '<div class="actions"><button id="reload">Refresh</button><button class="primary" id="save">Save settings</button></div>');
   $("#reload").onclick=settings;
   $("#save").onclick=()=>{
-    config={model:$("#llm").value,embed:$("#emb").value,context:Number($("#ctx").value),ocr:$("#ocr").checked,saved:true};
-    localStorage.setItem("dm.settings",JSON.stringify(config));
-    mode=config.model?"Chat":"Search";displayConfig();dialog.close();
+    config={model:$("#llm").value,embed:$("#emb").value,context:Number($("#ctx").value),ocr:$("#ocr").checked,preload:$("#preload").checked,saved:true};
+    localStorage.setItem(preferences,JSON.stringify(config));
+    mode=config.model?"Chat":"Search";displayConfig();dialog.close();preload();
   };
 }
 $("#models").onclick=$("#settings").onclick=settings;
@@ -190,58 +411,82 @@ $("#add").onclick=()=>$("#pick").click();
 $("#pick").onchange=e=>{upload([...e.target.files]);e.target.value=""};
 async function upload(files){
   if(!files.length||pending.has(chat?.id))return;
-  const selected=chat?.id,token=version,ocr=config.ocr;
-  pending.set(selected,{label:"Preparing files…"});render();
+  const selected=chat?.id,token=version,ocr=config.ocr,embed=config.embed;
+  const uploads=files.map(file=>({name:file.name,state:"Queued"}));
+  pending.set(selected,{label:"Preparing files…",uploads});render();
   let id=selected;
   try{
     if(!id){
       const created=await api("chats",{});id=created.id;
       pending.delete(selected);
-      if(token===version)chat=created;
+      if(token===version){chat=created;sessionStorage.setItem("docecho.chat",id)}
     }
     const failures=[];
     for(const [i,file] of files.entries()){
-      pending.set(id,{label:"Reading "+(i+1)+" of "+files.length+" · "+file.name});
+      uploads[i].state="Reading…";
+      pending.set(id,{label:"Reading file "+(i+1)+" of "+files.length,uploads:uploads.slice(i)});
       if(chat?.id===id)render();
       try{
         if(file.size>25*1024**2)throw Error("File exceeds 25 MB.");
-        const updated=await api("chats/"+id+"/files?name="+encodeURIComponent(file.name)+"&ocr="+!!ocr,file,"POST",true);
+        const updated=file.policy?await api("chats/"+id+"/policies?name="+encodeURIComponent(file.name),{}):
+          await api("chats/"+id+"/files?name="+encodeURIComponent(file.name)+"&ocr="+!!ocr,file,"POST",true);
         if(chat?.id===id)chat=updated;
       }catch(e){failures.push(file.name+" — "+e.message)}
+    }
+    if(embed&&failures.length<files.length){
+      try{
+        await api("chats/"+id+"/index",{embed});
+      }catch{
+        toast("Keyword search is ready. Indexing will retry on your next question.");
+      }
     }
     if(failures.length)toast(failures.join(" · "));
     else if(!config.model){mode="Search";displayConfig();toast("Files ready. Search now or select a chat model.")}
   }finally{
-    pending.delete(id);render();await refresh();
+    pending.delete(id);
+    if(embed&&chat?.id===id&&chat.docs.some(d=>d.model!==embed))watchIndex(id,"Preparing search index");
+    render();await refresh();
   }
 }
 document.ondragover=e=>{e.preventDefault();if(!dialog.open)document.body.classList.add("drag")};
 document.ondragleave=e=>{if(!e.relatedTarget)document.body.classList.remove("drag")};
-document.ondrop=e=>{e.preventDefault();document.body.classList.remove("drag");if(!dialog.open)upload([...e.dataTransfer.files])};
-async function send(){
-  const id=chat?.id,question=input.value.trim();
+document.ondrop=e=>{e.preventDefault();document.body.classList.remove("drag");if(session&&!dialog.open)upload([...e.dataTransfer.files])};
+async function send(retryQuestion){
+  if(!$("#dictation").hidden)return;
+  voice.stop();
+  const id=chat?.id,question=retryQuestion||input.value.trim();
   if(pending.has(id))return;
   if(!chat?.docs.length){$("#pick").click();return}
   if(!question){input.focus();return}
   if(mode==="Chat"&&!config.model){settings();return}
-  const indexing=config.embed&&chat.docs.some(d=>d.model!==config.embed);
-  pending.set(id,{question,label:indexing?"Building the semantic index and searching…":mode==="Chat"?"Searching your files and writing an answer…":"Searching your files…"});
-  input.value="";render();
+  const work={question,label:"Preparing your request",started:Date.now()};
+  pending.set(id,work);failuresByChat.delete(id);
+  if(!retryQuestion||input.value.trim()===question)input.value="";
+  render();watchJob(id,work);
   try{
     const updated=await api("chats/"+id+"/ask",{question,mode,model:config.model,embed:config.embed,context:config.context});
     if(chat?.id===id)chat=updated;
   }catch(e){
     if(chat?.id===id&&!input.value)input.value=question;
     else if(!drafts.get(id))drafts.set(id,question);
-    toast(e.message);
+    failuresByChat.set(id,{question,error:e.message});
   }finally{
-    pending.delete(id);render();await refresh();
+    pending.delete(id);if(chat?.id===id)render();await refresh();
   }
 }
-$("#send").onclick=send;
+$("#send").onclick=()=>send();
 input.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};
 document.querySelectorAll("#suggestions button").forEach((b,i)=>b.onclick=()=>{
   input.value=["Summarize the main ideas in my files.","Compare these files. Where do they agree and differ?","What are the key takeaways from my documents?"][i];
   mode="Chat";displayConfig();input.focus();
 });
-displayConfig();refresh();discover();
+if(session){
+  setTimeout(lock, Math.max(0,session.until-Date.now()));
+  $("#logout").textContent="Sign out · "+session.name;
+  refresh().then(()=>{
+  document.body.classList.remove("locked");
+  displayConfig();discover().then(preload);
+  const id=sessionStorage.getItem("docecho.chat");
+  if(!version&&id&&list.some(c=>c.id===id))switchChat(id);
+  }).catch(err=>{$("#login-error").textContent=err.message});
+}

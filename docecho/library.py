@@ -65,6 +65,7 @@ class Library:
         self.models = models_client
         self.vectors = QdrantClient(path=str(root / "vectors"), force_disable_check_same_thread=True)
         self.lock = threading.RLock()
+        self.policy_index = threading.Lock()
         self.cache = OrderedDict()
         with self.db() as db:
             db.executescript("""
@@ -76,6 +77,9 @@ class Library:
                     id TEXT PRIMARY KEY, chat TEXT REFERENCES chats ON DELETE CASCADE,
                     name TEXT, digest TEXT, pages TEXT, count INTEGER, scans INTEGER,
                     model TEXT DEFAULT '', collection TEXT DEFAULT '', UNIQUE(chat,digest));
+                CREATE TABLE IF NOT EXISTS sheets(
+                    doc TEXT REFERENCES docs ON DELETE CASCADE, name TEXT, sheet_rows TEXT,
+                    PRIMARY KEY(doc,name));
                 CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(
                     body, chat UNINDEXED, doc UNINDEXED, page UNINDEXED, method UNINDEXED,
                     point UNINDEXED, tokenize='unicode61 remove_diacritics 2');
@@ -84,6 +88,14 @@ class Library:
                     question TEXT, answer TEXT, sources TEXT, mode TEXT, steps TEXT);
                 CREATE INDEX IF NOT EXISTS by_chat ON turns(chat,id);
             """)
+            if "attachments" not in {r["name"] for r in db.execute("PRAGMA table_info(turns)")}:
+                db.execute("ALTER TABLE turns ADD COLUMN attachments TEXT")
+            if "owner" not in {r["name"] for r in db.execute("PRAGMA table_info(chats)")}:
+                db.execute("ALTER TABLE chats ADD COLUMN owner TEXT NOT NULL DEFAULT 'owner'")
+            db.execute("CREATE INDEX IF NOT EXISTS owned_chats ON chats(owner,changed)")
+            if "policy" not in {r["name"] for r in db.execute("PRAGMA table_info(docs)")}:
+                db.execute("ALTER TABLE docs ADD COLUMN policy INTEGER NOT NULL DEFAULT 0")
+            db.execute("CREATE INDEX IF NOT EXISTS policies ON docs(digest,model) WHERE policy=1")
             live = {r[0] for r in db.execute("SELECT collection FROM docs")}
             for c in self.vectors.get_collections().collections:
                 if c.name.startswith("doc_") and c.name not in live:
@@ -100,25 +112,30 @@ class Library:
         finally:
             db.close()
 
-    def list_chats(self):
+    def owns(self, owner, chat):
         with self.db() as db:
-            return [dict(r) for r in db.execute("SELECT id,title FROM chats ORDER BY changed DESC")]
+            return bool(db.execute("SELECT 1 FROM chats WHERE owner=? AND id=?", (owner,chat)).fetchone())
+
+    def list_chats(self, owner):
+        with self.db() as db:
+            return [dict(r) for r in db.execute("SELECT id,title FROM chats WHERE owner=? ORDER BY changed DESC", (owner,))]
 
     def read(self, chat):
         with self.db() as db:
             row = db.execute("SELECT * FROM chats WHERE id=?", (chat,)).fetchone()
             if not row:
                 raise KeyError("Chat not found")
-            docs = db.execute("SELECT id,name,count,scans,model FROM docs WHERE chat=?", (chat,))
+            docs = db.execute("SELECT id,name,count,scans,model,policy FROM docs WHERE chat=? ORDER BY rowid", (chat,))
             turns = db.execute("SELECT * FROM turns WHERE chat=? ORDER BY id", (chat,))
             return {**dict(row), "docs": [dict(r) for r in docs],
                     "turns": [{**dict(t), "sources": json.loads(t["sources"]),
+                               "attachments": json.loads(t["attachments"] or "null"),
                                "steps": json.loads(t["steps"])} for t in turns]}
 
-    def create(self):
+    def create(self, owner):
         chat = uuid4().hex
         with self.db() as db:
-            db.execute("INSERT INTO chats(id,title,changed) VALUES(?,'New chat',unixepoch('subsec'))", (chat,))
+            db.execute("INSERT INTO chats(id,title,changed,owner) VALUES(?,'New chat',unixepoch('subsec'),?)", (chat,owner))
         return chat
 
     def save_turn(self, chat, q, answer, sources, mode, steps, summary, through):
@@ -126,17 +143,19 @@ class Library:
             db.execute("""UPDATE chats SET summary=?,through=?,changed=unixepoch('subsec'),
                        title=CASE WHEN through=0 AND NOT EXISTS(SELECT 1 FROM turns WHERE chat=?)
                        THEN ? ELSE title END WHERE id=?""", (summary, through, chat, q[:65], chat))
-            db.execute("INSERT INTO turns(chat,question,answer,sources,mode,steps) VALUES(?,?,?,?,?,?)",
-                       (chat, q, answer, json.dumps(sources), mode, json.dumps(steps)))
+            # The chat reservation prevents imports/removals during a request.
+            attachments = [r[0] for r in db.execute("SELECT id FROM docs WHERE chat=? ORDER BY rowid", (chat,))]
+            db.execute("INSERT INTO turns(chat,question,answer,sources,mode,steps,attachments) VALUES(?,?,?,?,?,?,?)",
+                       (chat, q, answer, json.dumps(sources), mode, json.dumps(steps), json.dumps(attachments)))
 
     def remove(self, chat, doc=None):
         with self.db() as db:
             collections = [r[0] for r in db.execute(
                 "SELECT collection FROM docs WHERE chat=? AND (? IS NULL OR id=?)", (chat, doc, doc))]
-            if doc and not collections:
+            if doc is not None and not collections:
                 raise KeyError("File not found")
             db.execute("DELETE FROM chunks WHERE chat=? AND (? IS NULL OR doc=?)", (chat, doc, doc))
-            if doc:
+            if doc is not None:
                 db.execute("DELETE FROM docs WHERE chat=? AND id=?", (chat, doc))
                 db.execute("DELETE FROM turns WHERE chat=?", (chat,))
                 db.execute("UPDATE chats SET title='New chat', summary='',through=0 WHERE id=?", (chat,))
@@ -146,21 +165,30 @@ class Library:
             for key in list(self.cache):
                 if key[0] == chat:
                     del self.cache[key]
-            for collection in collections:
-                if collection:
+        for collection in collections:
+            self.release(collection)
+
+    def release(self, collection):
+        if not collection:
+            return
+        with self.lock, self.db() as db:
+            if not db.execute("SELECT 1 FROM docs WHERE collection=?", (collection,)).fetchone():
+                if self.vectors.collection_exists(collection):
                     self.vectors.delete_collection(collection)
 
     def has(self, chat, digest):
         with self.db() as db:
             return bool(db.execute("SELECT 1 FROM docs WHERE chat=? AND digest=?", (chat, digest)).fetchone())
 
-    def add(self, chat, name, digest, pages):
+    def add(self, chat, name, digest, pages, tables=(), *, policy=False):
         doc = uuid4().hex
         with self.db() as db:
-            db.execute("""INSERT INTO docs(id,chat,name,digest,pages,count,scans)
-                        VALUES(?,?,?,?,?,?,?)""",
+            db.execute("""INSERT INTO docs(id,chat,name,digest,pages,count,scans,policy)
+                        VALUES(?,?,?,?,?,?,?,?)""",
                        (doc, chat, name, digest, json.dumps(pages, ensure_ascii=False), len(pages),
-                        sum(m == "OCR" for _, m, _ in pages)))
+                        sum(m == "OCR" for _, m, _ in pages), policy))
+            db.executemany("INSERT INTO sheets VALUES(?,?,?)",
+                           ((doc, sheet, json.dumps(rows, ensure_ascii=False)) for sheet, rows in tables))
             db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?)",
                            ((body, chat, doc, page, method, uuid4().hex)
                             for page, method, body, _ in chunk(pages)))
@@ -168,36 +196,62 @@ class Library:
                        title=CASE WHEN title='New chat' THEN ? ELSE title END WHERE id=?""",
                        (name, chat))
 
-    def index(self, chat, model):
+    def policy_pages(self, digest):
         with self.db() as db:
-            pending = db.execute("SELECT id,collection FROM docs WHERE chat=? AND model!=?",
+            row = db.execute("SELECT pages FROM docs WHERE policy=1 AND digest=? LIMIT 1", (digest,)).fetchone()
+            return json.loads(row[0]) if row else None
+
+    def reuse_policy(self, chat, doc, digest, model):
+        # Keep chat-specific document IDs and FTS rows, share only immutable vectors.
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            source = db.execute("""SELECT id,collection FROM docs WHERE policy=1 AND digest=?
+                                   AND model=? AND collection!='' LIMIT 1""", (digest, model)).fetchone()
+            if not source:
+                return False
+            db.execute("DELETE FROM chunks WHERE doc=?", (doc,))
+            db.execute("""INSERT INTO chunks SELECT body,?,?,page,method,point FROM chunks
+                          WHERE doc=?""", (chat, doc, source["id"]))
+            db.execute("UPDATE docs SET model=?,collection=? WHERE id=?", (model, source["collection"], doc))
+            return True
+
+    def index(self, chat, model, progress):
+        with self.db() as db:
+            pending = db.execute("SELECT id,collection,policy,digest FROM docs WHERE chat=? AND model!=?",
                                  (chat, model)).fetchall()
-        for doc, old in pending:
+        for position, (doc, old, policy, digest) in enumerate(pending, 1):
+            progress(f"Indexing file {position} of {len(pending)}")
+            if policy:
+                with self.policy_index:
+                    if not self.reuse_policy(chat, doc, digest, model):
+                        self.build_vectors(chat, doc, model)
+            else:
+                self.build_vectors(chat, doc, model)
+            self.release(old)
+
+    def build_vectors(self, chat, doc, model):
+        with self.db() as db:
+            pages = json.loads(db.execute("SELECT pages FROM docs WHERE id=?", (doc,)).fetchone()[0])
+        rows, points = [], []
+        for page, method, body, vector in chunk(pages, lambda ts: self.models.embed(model, ts)):
+            point = uuid4().hex
+            rows.append((body, chat, doc, page, method, point))
+            points.append(models.PointStruct(id=point, vector=vector))
+        # Publish the new collection only after all vectors have been written.
+        name = "doc_" + uuid4().hex
+        try:
+            with self.lock:
+                self.vectors.create_collection(name, vectors_config=models.VectorParams(
+                    size=len(points[0].vector), distance=models.Distance.COSINE))
+                self.vectors.upsert(name, points)
             with self.db() as db:
-                pages = json.loads(db.execute("SELECT pages FROM docs WHERE id=?", (doc,)).fetchone()[0])
-            rows, points = [], []
-            for page, method, body, vector in chunk(pages, lambda ts: self.models.embed(model, ts)):
-                point = uuid4().hex
-                rows.append((body, chat, doc, page, method, point))
-                points.append(models.PointStruct(id=point, vector=vector))
-            # Publish the new collection only after all vectors have been written.
-            name = "doc_" + uuid4().hex
-            try:
-                with self.lock:
-                    self.vectors.create_collection(name, vectors_config=models.VectorParams(
-                        size=len(points[0].vector), distance=models.Distance.COSINE))
-                    self.vectors.upsert(name, points)
-                with self.db() as db:
-                    db.execute("DELETE FROM chunks WHERE doc=?", (doc,))
-                    db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?)", rows)
-                    db.execute("UPDATE docs SET model=?,collection=? WHERE id=?", (model, name, doc))
-            except Exception:
-                with self.lock:
-                    self.vectors.delete_collection(name)
-                raise
-            if old:
-                with self.lock:
-                    self.vectors.delete_collection(old)
+                db.execute("DELETE FROM chunks WHERE doc=?", (doc,))
+                db.executemany("INSERT INTO chunks VALUES(?,?,?,?,?,?)", rows)
+                db.execute("UPDATE docs SET model=?,collection=? WHERE id=?", (model, name, doc))
+        except Exception:
+            with self.lock:
+                self.vectors.delete_collection(name)
+            raise
 
     def query_vector(self, chat, model, query):
         key = (chat, model, sha256(query.encode()).digest())
@@ -212,7 +266,7 @@ class Library:
                 self.cache.popitem(last=False)
         return vec
 
-    def search(self, chat, query, model="", overview=False):
+    def search(self, chat, query, model="", overview=False, limit=10):
         terms = words(query)
         ranks, scores = {}, {}
         with self.db() as db:
@@ -235,7 +289,7 @@ class Library:
                     ids = [r[0] for r in db.execute("SELECT point FROM chunks WHERE doc=? ORDER BY rowid", (doc,))]
                     for i, point in enumerate(dict.fromkeys([ids[0], ids[len(ids)//2], ids[-1]])):
                         ranks[point] = ranks.get(point, 0) + 0.15/(i+1)
-            best = sorted(ranks, key=ranks.get, reverse=True)[:10]
+            best = sorted(ranks, key=ranks.get, reverse=True)[:limit]
             rows = db.execute(f"""SELECT point,body,name,page,method,doc FROM chunks
                               JOIN docs ON doc=docs.id WHERE chunks.chat=? AND point IN
                               ({','.join('?' for _ in best)})""", (chat, *best))

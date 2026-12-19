@@ -30,7 +30,7 @@ def recognize(image):
     return "\n".join(line[1] for line in lines or [])
 
 
-def pages(name, data, force_ocr):
+def pages(name, data, force_ocr, tables=None):
     ext = Path(name).suffix.lower()
     stream = BytesIO(data)
     if ext in {".txt", ".md", ".csv", ".log"}:
@@ -76,9 +76,17 @@ def pages(name, data, force_ocr):
                 for i, sheet in enumerate(book, 1):
                     if sheet.max_row and sheet.max_column and sheet.max_row * sheet.max_column > 500_000:
                         raise ValueError("Split sheets larger than 500,000 cells.")
-                    lines = [" | ".join(str(v) if v is not None else "" for v in row)
-                             for row in sheet.values if any(v is not None for v in row)]
+                    lines, rows = [], []
+                    for number, row in enumerate(sheet.values, 1):
+                        if all(v is None for v in row):
+                            continue
+                        values = [str(v) if v is not None else "" for v in row]
+                        lines.append(" | ".join(values))
+                        if tables is not None:
+                            rows.append((number, values))
                     if lines:
+                        if tables is not None:
+                            tables.append((sheet.title, rows))
                         yield i, "Sheet", sheet.title + "\n" + "\n".join(lines)
             finally:
                 book.close()
@@ -86,9 +94,9 @@ def pages(name, data, force_ocr):
         raise ValueError("Choose a PDF, DOCX, XLSX, plain text, Markdown, CSV or image file.")
 
 
-def extract(name, data, force_ocr=False):
+def extract(name, data, force_ocr=False, tables=None):
     result, total = [], 0
-    for page, method, text in pages(name, data, force_ocr):
+    for page, method, text in pages(name, data, force_ocr, tables):
         text = text.replace("\x00", "").replace("\r\n", "\n").strip()
         total += len(text)
         if total > MAX_TEXT:

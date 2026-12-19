@@ -1,0 +1,398 @@
+WEBVTT
+
+00:00:00.260 --> 00:00:02.544
+How can a language
+model answer a question
+
+00:00:02.550 --> 00:00:04.694
+about a document it's never seen?
+
+00:00:04.700 --> 00:00:07.638
+And how can you check where
+the answer came from?
+
+00:00:08.187 --> 00:00:10.484
+That's the problem RAG helps solve.
+
+00:00:10.490 --> 00:00:13.374
+RAG stands for retrieval
+augmented generation.
+
+00:00:13.380 --> 00:00:15.798
+Here's what those three words mean.
+
+00:00:16.320 --> 00:00:18.574
+Retrieval finds useful passages.
+
+00:00:18.580 --> 00:00:21.864
+Augmentation adds those
+passages to your question.
+
+00:00:21.870 --> 00:00:24.965
+Generation turns that
+material into an answer.
+
+00:00:25.487 --> 00:00:26.574
+Why do all that?
+
+00:00:26.580 --> 00:00:29.589
+Why not give the model
+every page, every time?
+
+00:00:30.120 --> 00:00:32.314
+A model has a limited reading space,
+
+00:00:32.320 --> 00:00:34.384
+called its context window.
+
+00:00:34.390 --> 00:00:37.054
+Every extra page takes time to process,
+
+00:00:37.060 --> 00:00:39.326
+and leaves less room for the answer.
+
+00:00:39.853 --> 00:00:42.144
+So DocEcho separates two jobs.
+
+00:00:42.150 --> 00:00:43.804
+Prepare the files once.
+
+00:00:43.810 --> 00:00:46.724
+Then, for each question,
+find the few passages
+
+00:00:46.730 --> 00:00:48.372
+that are worth reading.
+
+00:00:48.920 --> 00:00:50.244
+Start with the file.
+
+00:00:50.250 --> 00:00:53.224
+The browser sends it to
+a local Python server.
+
+00:00:53.230 --> 00:00:56.094
+FastAPI gives every upload one place
+
+00:00:56.100 --> 00:00:58.877
+to check the account, the
+chat, and the file size.
+
+00:00:59.420 --> 00:01:02.564
+The server reads each page with PDFium.
+
+00:01:02.570 --> 00:01:05.424
+For scans, it can use optical
+character recognition
+
+00:01:05.430 --> 00:01:08.839
+to turn an image of words
+into searchable text.
+
+00:01:09.387 --> 00:01:10.844
+Why keep the page number?
+
+00:01:10.850 --> 00:01:13.914
+Because finding a sentence
+is only half the job.
+
+00:01:13.920 --> 00:01:16.396
+Later, a reader needs to get back to it.
+
+00:01:16.920 --> 00:01:19.554
+Now we need to choose how
+much text to retrieve.
+
+00:01:19.560 --> 00:01:22.754
+One sentence might leave
+out an important condition.
+
+00:01:22.760 --> 00:01:24.595
+A whole book might bury it.
+
+00:01:25.120 --> 00:01:28.224
+DocEcho groups sentences
+into small passages,
+
+00:01:28.230 --> 00:01:29.234
+called chunks.
+
+00:01:29.240 --> 00:01:31.514
+It keeps each chunk on one page,
+
+00:01:31.520 --> 00:01:34.556
+so a citation can point
+to a specific location.
+
+00:01:35.087 --> 00:01:37.474
+How does it tell when the topic changes?
+
+00:01:37.480 --> 00:01:41.024
+A small model called MiniLM
+turns each group of sentences
+
+00:01:41.030 --> 00:01:44.008
+into a list of numbers,
+called an embedding.
+
+00:01:44.553 --> 00:01:47.524
+Picture those numbers
+as a location on a map.
+
+00:01:47.530 --> 00:01:50.324
+Nearby points often
+express similar ideas,
+
+00:01:50.330 --> 00:01:52.448
+even when the words are different.
+
+00:01:52.987 --> 00:01:55.474
+A big change in meaning
+can start a new chunk.
+
+00:01:55.480 --> 00:01:58.524
+A size limit keeps long
+sections manageable.
+
+00:01:58.530 --> 00:02:02.040
+The average of the embeddings
+represents the finished chunk.
+
+00:02:02.587 --> 00:02:04.284
+Why keep two indexes?
+
+00:02:04.290 --> 00:02:07.094
+SQLite makes exact words easy to find.
+
+00:02:07.100 --> 00:02:09.924
+Qdrant finds passages close in meaning.
+
+00:02:09.930 --> 00:02:12.554
+Each catches things the other can miss.
+
+00:02:13.087 --> 00:02:15.374
+A shared identifier connects each vector
+
+00:02:15.380 --> 00:02:18.754
+to its original text and page in SQLite.
+
+00:02:18.760 --> 00:02:21.484
+That lets the model
+read the actual words,
+
+00:02:21.490 --> 00:02:23.628
+and lets you inspect them later.
+
+00:02:24.153 --> 00:02:26.214
+The index stays on your computer.
+
+00:02:26.220 --> 00:02:28.454
+You can reuse it across questions.
+
+00:02:28.460 --> 00:02:31.394
+When a file changes, you
+can index the new version
+
+00:02:31.400 --> 00:02:33.780
+without retraining the language model.
+
+00:02:34.320 --> 00:02:35.854
+Now you ask a question.
+
+00:02:35.860 --> 00:02:38.944
+The browser sends the text
+and your model settings.
+
+00:02:38.950 --> 00:02:42.319
+The server already knows which
+files belong to this chat.
+
+00:02:42.853 --> 00:02:46.794
+What if the question refers to
+something you said earlier?
+
+00:02:46.800 --> 00:02:49.874
+DocEcho keeps recent turns
+and summarizes older ones
+
+00:02:49.880 --> 00:02:51.772
+to make room for new evidence.
+
+00:02:52.320 --> 00:02:54.854
+That history helps clarify the question.
+
+00:02:54.860 --> 00:02:57.044
+The documents still supply the facts.
+
+00:02:57.050 --> 00:02:59.994
+Keeping those roles
+separate reduces the chance
+
+00:03:00.000 --> 00:03:02.611
+of repeating an earlier
+mistake as evidence.
+
+00:03:03.153 --> 00:03:06.134
+Next, the same embedding
+model maps the question.
+
+00:03:06.140 --> 00:03:09.274
+Using the same model puts
+the question and passages
+
+00:03:09.280 --> 00:03:10.634
+on the same map.
+
+00:03:11.153 --> 00:03:14.624
+Word search and meaning search
+each return a ranked list.
+
+00:03:14.630 --> 00:03:17.064
+DocEcho combines their positions,
+
+00:03:17.070 --> 00:03:20.363
+so a passage that ranks
+well in both gets a boost.
+
+00:03:20.887 --> 00:03:22.904
+What if neither search worked well?
+
+00:03:22.910 --> 00:03:25.494
+LangGraph connects the
+steps and lets the app
+
+00:03:25.500 --> 00:03:27.304
+choose whether to search again.
+
+00:03:27.853 --> 00:03:30.674
+DocEcho checks word
+coverage and similarity.
+
+00:03:30.680 --> 00:03:34.254
+If the matches look weak, it
+can rephrase the query once.
+
+00:03:34.260 --> 00:03:36.284
+That gives search a second chance,
+
+00:03:36.290 --> 00:03:38.185
+with a clear stopping point.
+
+00:03:38.720 --> 00:03:41.574
+Next, it removes repeats
+and favors passages
+
+00:03:41.580 --> 00:03:43.264
+that add useful information.
+
+00:03:43.270 --> 00:03:45.944
+Five nearly identical
+paragraphs would waste
+
+00:03:45.950 --> 00:03:48.272
+the model's limited reading space.
+
+00:03:48.820 --> 00:03:50.484
+Now comes augmentation.
+
+00:03:50.490 --> 00:03:53.484
+The app puts numbered excerpts
+alongside the question
+
+00:03:53.490 --> 00:03:54.904
+and relevant history.
+
+00:03:54.910 --> 00:03:57.314
+It tells the model to cite the evidence
+
+00:03:57.320 --> 00:03:59.452
+or say when a fact is missing.
+
+00:03:59.987 --> 00:04:01.554
+Why use two models?
+
+00:04:01.560 --> 00:04:04.164
+MiniLM finds related text quickly.
+
+00:04:04.170 --> 00:04:06.944
+A larger language model, such as Qwen,
+
+00:04:06.950 --> 00:04:10.070
+does the harder work of
+writing a clear reply.
+
+00:04:10.587 --> 00:04:14.134
+Ollama or LM Studio can
+run the models locally.
+
+00:04:14.140 --> 00:04:16.594
+That keeps the documents
+on this computer.
+
+00:04:16.600 --> 00:04:20.229
+The tradeoff is speed and
+memory use on your hardware.
+
+00:04:20.753 --> 00:04:23.374
+Before displaying the
+answer, DocEcho checks
+
+00:04:23.380 --> 00:04:27.124
+that each citation exists and
+that details like numbers
+
+00:04:27.130 --> 00:04:28.767
+appear in the cited text.
+
+00:04:29.287 --> 00:04:31.674
+A failed check can
+trigger one correction.
+
+00:04:31.680 --> 00:04:34.244
+If that fails too, the
+draft is withheld.
+
+00:04:34.250 --> 00:04:36.644
+These checks can't
+prove the whole answer.
+
+00:04:36.650 --> 00:04:39.235
+That's why the source
+stays one click away.
+
+00:04:39.753 --> 00:04:42.444
+Let's try one question
+from a real test chat.
+
+00:04:42.450 --> 00:04:44.849
+How long does standard delivery take?
+
+00:04:45.387 --> 00:04:47.574
+The search finds the delivery policy.
+
+00:04:47.580 --> 00:04:50.354
+Page one says standard
+shipping takes three to five
+
+00:04:50.360 --> 00:04:52.403
+business days after dispatch.
+
+00:04:52.920 --> 00:04:54.484
+Here's the saved answer.
+
+00:04:54.490 --> 00:04:57.274
+Three to five business
+days after dispatch.
+
+00:04:57.280 --> 00:05:00.136
+Citation two leads back to page one.
+
+00:05:00.653 --> 00:05:01.684
+That's RAG.
+
+00:05:01.690 --> 00:05:03.674
+Find the passage. Give it to the model.
+
+00:05:03.680 --> 00:05:06.271
+Write the answer, and
+keep the evidence close.

@@ -17,6 +17,7 @@ class LocalModels:
     def __init__(self, parallel=1):
         self.client = httpx.Client(trust_env=False, follow_redirects=False, timeout=120)
         self.slots = threading.BoundedSemaphore(parallel)
+        self.warming = threading.Lock()
 
     def available(self, provider):
         base = HOSTS[provider]
@@ -50,6 +51,21 @@ class LocalModels:
                 return r.raise_for_status().json()
         except (httpx.HTTPError, ValueError) as exc:
             raise ModelError(f"{provider} could not run {model}. Check the model type and context size.") from exc
+
+    def preload(self, key, context):
+        if not key.startswith("Ollama/"):
+            raise ModelError("Preloading is only available for Ollama.")
+        if not self.warming.acquire(blocking=False):
+            return False
+        try:
+            self.check(key)
+            result = self.request(key, True, {"messages":[], "stream":False, "keep_alive":"5m",
+                                             "options":{"num_ctx":context}})
+            if result.get("done") is not True:
+                raise ModelError("Ollama did not finish loading the model.")
+            return True
+        finally:
+            self.warming.release()
 
     def complete(self, key, system, prompt, limit=700, context=4096):
         payload = {"stream": False, "messages": [

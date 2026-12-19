@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from docecho.guardrails import ABSTAIN, CITATION
 from docecho.models import LocalModels
 from docecho.server import make_app
-from .report import build
+from . import sign_in
 
 HERE = Path(__file__).parent
 EMBED = "all-minilm:latest"
@@ -22,10 +22,12 @@ OPTIONS = ["qwen2.5:1.5b", "qwen3:1.7b", "qwen3:4b-instruct"]
 def evaluate(case, turn):
     sources = [s["name"] for s in turn["sources"]]
     answer = turn["answer"]
-    cited = {sources[int(i)-1] for i in CITATION.findall(answer) if 0 < int(i) <= len(sources)}
+    cited = {sources[int(i)-1] for i in CITATION.findall(answer) if len(i) == 1 and 0 < int(i) <= len(sources)}
     def matches(s):
         return bool(re.search(r"(?<!\w)" + re.escape(s) + r"(?!\d)", answer, re.I))
     return {
+        "valid_citations": answer == ABSTAIN or bool(cited) and all(
+            len(i) == 1 and 1 <= int(i) <= len(sources) for i in CITATION.findall(answer)),
         "retrieved_top3": set(case["source"]) <= set(sources[:3]) if case["source"] else None,
         "citation_coverage": set(case["source"]) <= cited if case["source"] else None,
         "required": all(map(matches, case.get("require", []))),
@@ -43,6 +45,7 @@ def generate(runtime, model, cases):
     with tempfile.TemporaryDirectory(prefix="dm-") as folder, TestClient(
         make_app(Path(folder), runtime), base_url="http://127.0.0.1:8765",
         headers={"X-DocEcho":"local"}) as client:
+        sign_in(client,Path(folder))
         def create(docs):
             path = "/api/chats/" + client.post("/api/chats").raise_for_status().json()["id"]
             for doc in docs:
@@ -66,6 +69,7 @@ def generate(runtime, model, cases):
             turn = response.json()["turns"][-1]
             checks = evaluate(case, turn)
             row = dict(id=case["id"], question=case["question"], reference=case["reference"],
+                       expected_abstention=case.get("abstain", False),
                        answer=turn["answer"], sources=[{"name":s["name"], "body":s["body"]}
                        for s in turn["sources"]], steps=turn["steps"], checks=checks,
                        passed=False not in checks.values(), seconds=round(time.perf_counter()-start, 2))
@@ -74,7 +78,25 @@ def generate(runtime, model, cases):
             yield row
 
 
+def refusal_verdict(row):
+    expected = row["expected_abstention"]
+    declined = row["answer"] == ABSTAIN
+    if not (expected or declined):
+        return None
+    if expected and declined:
+        reason = "Declined as required by the reference."
+    elif expected:
+        reason = "Gave an answer when the reference requires a refusal."
+    else:
+        reason = "Declined an answerable question."
+    return {"method":"rule", "correct":expected == declined, "grounded":expected == declined,
+            "reason":reason}
+
+
 def grade(runtime, judge, row):
+    verdict = refusal_verdict(row)
+    if verdict:
+        return verdict
     schema = {"type":"object","properties":{
         "correct":{"type":"boolean"}, "grounded":{"type":"boolean"}, "reason":{"type":"string"}},
         "required":["correct","grounded","reason"],"additionalProperties":False}
@@ -95,9 +117,10 @@ def grade(runtime, judge, row):
         body["think"] = False
     result = runtime.request("Ollama/"+judge,True,body)
     verdict = json.loads(result["message"]["content"])
-    if not all(isinstance(verdict.get(k),bool) for k in ("correct","grounded")):
+    if (not isinstance(verdict, dict) or not isinstance(verdict.get("reason"), str) or
+            not all(isinstance(verdict.get(k),bool) for k in ("correct","grounded"))):
         raise ValueError("Judge returned invalid verdict")
-    return verdict
+    return dict(verdict, method="llm")
 
 
 def summarize(rows):
@@ -108,16 +131,41 @@ def summarize(rows):
         "all_checks":count(r["passed"] for r in rows),
         "retrieved_top3":count(r["checks"]["retrieved_top3"] for r in rows),
         "citation_coverage":count(r["checks"]["citation_coverage"] for r in rows),
-        "judge_pass":count(r["judge"]["correct"] and r["judge"]["grounded"] for r in rows if "judge" in r),
+        "refusal_accuracy":count(r["checks"]["abstention"] for r in rows),
+        "expected_refusals":count(r["checks"]["abstention"] for r in rows if r["expected_abstention"]),
+        "judge_pass":count(r["judge"]["correct"] and r["judge"]["grounded"] for r in rows
+                           if r.get("judge", {}).get("method") == "llm"),
+        "combined_pass":count(r["passed"] and r["judge"]["correct"] and r["judge"]["grounded"]
+                              for r in rows if "judge" in r),
         "median_seconds_including_index":round(statistics.median(r["seconds"] for r in rows),2),
     }
 
 
+def rescore(rows, cases):
+    # Keep saved model answers intact. Only reuse verdicts with the same test inputs.
+    if len(rows) > len(cases):
+        raise ValueError("Report contains unknown cases.")
+    for row, case in zip(rows, cases):
+        if any(row[k] != case[k] for k in ("id","question","reference")):
+            raise ValueError("Regenerate answers for the current cases first.")
+        row["expected_abstention"] = case.get("abstain", False)
+        row["checks"] = evaluate(case, row)
+        row["passed"] = False not in row["checks"].values()
+        rule = refusal_verdict(row)
+        if rule:
+            row["judge"] = rule
+        elif "judge" in row:
+            row["judge"].setdefault("method", "llm")
+    return rows
+
+
 def main():
+    from .report import build
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=OPTIONS, default="qwen3:4b-instruct")
-    parser.add_argument("--judge-only", action="store_true")
-    parser.add_argument("--answers-only", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--judge-only", action="store_true")
+    modes.add_argument("--answers-only", action="store_true")
     args = parser.parse_args()
     judge = next(m for m in OPTIONS if m != args.model)
     cases = json.loads((HERE/"golden.json").read_text(encoding="utf-8"))
@@ -129,11 +177,13 @@ def main():
         report.write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     try:
         if args.judge_only:
-            rows = json.loads(report.read_text(encoding="utf-8"))["results"]
+            rows = rescore(json.loads(report.read_text(encoding="utf-8"))["results"], cases)
             if [r["id"] for r in rows] != [c["id"] for c in cases]:
                 raise ValueError("Regenerate answers for the current cases first.")
         else:
             for row in generate(runtime, args.model, cases):
+                if rule := refusal_verdict(row):
+                    row["judge"] = rule
                 rows.append(row)
                 save()
         if not args.answers_only:

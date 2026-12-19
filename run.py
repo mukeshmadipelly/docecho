@@ -41,10 +41,17 @@ def already_running():
         return False
 
 
+def open_workspace():
+    from docecho.accounts import issue_setup
+    from docecho.server import ROOT
+    key = issue_setup(ROOT)
+    webbrowser.open(URL + ("#setup=" + key if key else ""))
+
+
 def open_when_ready():
     for _ in range(90):
         if already_running():
-            webbrowser.open(URL)
+            open_workspace()
             return
         time.sleep(0.4)
 
@@ -52,7 +59,7 @@ def open_when_ready():
 if __name__ == "__main__":
     start_local_ollama()
     if already_running():
-        webbrowser.open(URL)
+        open_workspace()
         raise SystemExit(0)
     threading.Thread(target=open_when_ready, daemon=True).start()
     uvicorn.run("docecho.server:app", host="127.0.0.1", port=8765, access_log=False)

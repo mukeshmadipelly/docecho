@@ -6,9 +6,28 @@
   <title>DocEcho</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="icon" href="/mark.svg">
-  <script defer src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body class="locked">
+  <form id="signin" method="post">
+    <div class="brand"><img src="/mark.svg" alt="">DocEcho</div>
+    <h1>Sign in</h1>
+    <p id="signin-info">Open your private chats on this device.</p>
+    <label for="account">Account name</label>
+    <input id="account" name="username" autocomplete="username" maxlength="40" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="256" required>
+    <div id="confirm-field" hidden>
+      <label for="confirm-password">Confirm password</label>
+      <input id="confirm-password" type="password" autocomplete="new-password" maxlength="256">
+    </div>
+    <p id="login-error" role="alert"></p>
+    <button class="primary" type="submit">Sign in</button>
+    <details><summary>First sign-in or forgotten password?</summary>
+      <p>First time? Double-click <strong>Start DocEcho.cmd</strong> in the project folder to create your <strong>owner</strong> password and open your existing chats.</p>
+      <p>Forgot your password? Run <strong>DocEcho Accounts.cmd</strong>, enter your account name and choose <strong>reset</strong>.</p>
+    </details>
+  </form>
   <aside id="sidebar">
     <div class="brand"><img src="/mark.svg" alt="">DocEcho<button class="icon" data-i="panel" id="collapse" aria-label="Hide sidebar"></button></div>
     <button id="new" data-i="plus">New chat</button>
@@ -16,6 +35,7 @@
     <h3>Recent chats</h3>
     <nav></nav>
     <div class="asidefoot">
+      <button id="logout">Sign out</button>
       <button data-i="settings" id="settings">Settings</button>
       <button data-i="shield" id="privacy"><span>Private by design<small>Stored on this device</small></span></button>
     </div>
@@ -40,11 +60,13 @@
       <div class="compose">
         <div id="composer">
           <div id="attached"></div>
+          <div id="dictation" hidden><span role="status"></span><button>Cancel</button></div>
           <textarea id="query" placeholder="Ask anything about your files…" rows="2" maxlength="5000" aria-label="Question"></textarea>
           <div class="tools">
             <button id="add" data-i="paperclip">Add files</button>
             <div class="right">
               <button id="mode" data-i="chat"><span>Chat</span><i data-i="down"></i></button>
+              <button id="dictate" class="icon" data-i="mic" aria-pressed="false" title="Dictate question" aria-label="Dictate question"></button>
               <button id="send" data-i="up" aria-label="Send"></button>
             </div>
           </div>
